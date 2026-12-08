@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EDU RUNNER 3D - Rasio Kelas 6 SD (Sky & Earth)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js untuk Rendering 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: #0f172a;
+        }
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Canvas 3D Fullscreen */
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        /* Efek Kartu Menu Utama (Mirip Referensi) */
+        .menu-card {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(20, 45, 75, 0.95) 100%);
+            border: 3px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.2);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Tombol Pilihan Waktu */
+        .diff-btn {
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.3);
+            transition: all 0.15s ease;
+        }
+        .diff-btn.active {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+            transform: scale(1.03);
+        }
+
+        /* Tombol Mulai Main Oranye-Emas */
+        .btn-play {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(245, 158, 11, 0.45);
+            transition: all 0.1s ease;
+        }
+        .btn-play:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b45309, 0 6px 12px rgba(245, 158, 11, 0.45);
+        }
+
+        /* Panel Soal HUD Atas */
+        .hud-question-panel {
+            background: rgba(15, 23, 42, 0.88);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Kartu Pilihan A, B, C, D */
+        .opt-card-A { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); border: 2px solid #fca5a5; }
+        .opt-card-B { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); border: 2px solid #93c5fd; }
+        .opt-card-C { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); border: 2px solid #86efac; }
+        .opt-card-D { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); border: 2px solid #fcd34d; }
+
+        .opt-card-active {
+            transform: scale(1.07);
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
+            border-color: #ffffff !important;
+            z-index: 10;
+        }
+
+        /* Banner Feedback Tengah */
+        @keyframes popBanner {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .feedback-pop {
+            animation: popBanner 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas 3D Utama -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- ==========================================
+         1. LAYAR MENU UTAMA (START SCREEN)
+         ========================================== -->
+    <div id="screen-menu" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-sky-950/40 backdrop-blur-[2px]">
+        <div class="menu-card w-full max-w-md rounded-3xl p-6 text-center text-white">
+            <!-- Lencana Tema Sky & Earth -->
+            <div class="inline-flex items-center gap-1.5 bg-sky-500/20 border border-sky-400/40 px-3 py-1 rounded-full text-xs font-extrabold text-sky-300 mb-2">
+                <span>☁️</span> SKY & EARTH EDITION <span>🌱</span>
+            </div>
+
+            <!-- Judul Utama Persis Referensi -->
+            <h1 class="font-game text-4xl sm:text-5xl font-bold tracking-wide text-amber-400 drop-shadow-[0_4px_0_rgba(180,83,9,0.9)] leading-tight">
+                EDU RUNNER<br><span class="text-sky-300">3D</span>
+            </h1>
+            <p class="text-slate-200 text-xs sm:text-sm font-bold mt-2 mb-5">
+                Berlari, hindari rintangan & jawab soal<br>
+                <span class="text-emerald-300">Rasio (Perbandingan) • Kelas 6 SD</span>
+            </p>
+
+            <!-- Level Waktu Menjawab Soal -->
+            <div class="text-xs font-extrabold tracking-wider text-slate-300 uppercase mb-2">
+                LEVEL WAKTU MENJAWAB SOAL
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <button onclick="selectDifficulty(9, this)" class="diff-btn rounded-2xl py-3 px-2 text-center cursor-pointer">
+                    <div class="text-xs font-bold text-slate-300">Mudah</div>
+                    <div class="font-game text-xl font-bold text-white mt-0.5">9 dtk</div>
+                </button>
+                <button onclick="selectDifficulty(7, this)" class="diff-btn rounded-2xl py-3 px-2 text-center cursor-pointer">
+                    <div class="text-xs font-bold text-slate-300">Sedang</div>
+                    <div class="font-game text-xl font-bold text-white mt-0.5">7 dtk</div>
+                </button>
+                <button onclick="selectDifficulty(5, this)" class="diff-btn active rounded-2xl py-3 px-2 text-center cursor-pointer">
+                    <div class="text-xs font-bold text-sky-100">Susah</div>
+                    <div class="font-game text-xl font-bold text-white mt-0.5">5 dtk</div>
+                </button>
+            </div>
+
+            <!-- Tombol Sakelar Musik Latar WAV -->
+            <div class="bg-slate-900/80 border border-slate-700 rounded-2xl px-4 py-2.5 mb-5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-bold text-sm text-slate-200">
+                        <span>🎵</span> Musik DJ Disco (WAV)
+                    </div>
+                    <button id="btn-toggle-bgm" onclick="toggleBGM()" class="bg-emerald-500 text-slate-950 font-game font-bold text-xs px-4 py-1.5 rounded-xl shadow transition cursor-pointer">
+                        ON
+                    </button>
+                </div>
+                <!-- Opsi unggah file WAV/MP3 langsung dari HP/Laptop -->
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-[11px]">
+                    <span id="bgm-file-label" class="text-sky-300 truncate max-w-[180px]">🎶 Built-in: DJ Disco Remix</span>
+                    <label class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer transition shrink-0">
+                        📂 Ganti Lagu
+                        <input type="file" accept="audio/wav,audio/mp3,audio/*" onchange="handleCustomBgmUpload(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Tombol Mulai Main -->
+            <button onclick="startGame()" class="btn-play w-full py-3.5 rounded-2xl text-slate-950 font-game font-bold text-xl tracking-wide flex items-center justify-center gap-2 cursor-pointer mb-4">
+                <span>▶</span> MULAI MAIN
+            </button>
+
+            <!-- Petunjuk Kontrol -->
+            <div class="bg-slate-950/60 rounded-2xl p-3 text-[11px] text-slate-300 space-y-1 text-left border border-slate-800">
+                <div>💻 <strong>Laptop:</strong> A/D atau ⬅️/➡️ pindah jalur • W/⬆️/Spasi lompat • P/Esc jeda</div>
+                <div>📱 <strong>HP/Tablet:</strong> Usap kiri/kanan = pindah jalur, usap atas = lompat (atau pakai tombol bawah)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         2. HUD IN-GAME (PERSIS VIDEO REFERENSI)
+         ========================================== -->
+    <div id="hud-game" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+        
+        <!-- Bagian Atas HUD -->
+        <div class="w-full max-w-2xl mx-auto pointer-events-auto">
+            <!-- Baris 1: Skor Bintang, Koin Bumi, Nyawa Hati, Tombol Pause -->
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <!-- Kiri: Bintang & Koin -->
+                <div class="flex items-center gap-2">
+                    <div class="bg-slate-900/85 border-2 border-amber-400/60 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-md">
+                        <span class="text-base">⭐</span>
+                        <span id="hud-score" class="font-game font-bold text-amber-300 text-sm sm:text-base">0</span>
+                    </div>
+                    <div class="bg-slate-900/85 border-2 border-emerald-400/60 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-md">
+                        <span class="text-base">🌍</span>
+                        <span id="hud-coins" class="font-game font-bold text-emerald-300 text-sm sm:text-base">0</span>
+                    </div>
+                </div>
+
+                <!-- Kanan: 3 Hati & Pause -->
+                <div class="flex items-center gap-2">
+                    <div id="hud-lives" class="bg-slate-900/85 border-2 border-rose-400/60 px-3 py-1 rounded-full flex items-center gap-1 shadow-md text-sm sm:text-base">
+                        <span>❤️</span><span>❤️</span><span>❤️</span>
+                    </div>
+                    <button onclick="togglePause()" class="bg-slate-900/85 hover:bg-slate-800 border-2 border-slate-500 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold shadow-md cursor-pointer">
+                        ⏸
+                    </button>
+                </div>
+            </div>
+
+            <!-- Baris 2: Panel Soal & 4 Kartu Pilihan -->
+            <div class="hud-question-panel rounded-2xl p-2.5 sm:p-3.5 text-white">
+                <div class="flex items-center justify-between text-xs font-bold text-sky-300 mb-1">
+                    <span id="hud-q-num">Soal 1</span>
+                    <span id="hud-timer-text" class="text-amber-300 font-game text-sm">5.0 dtk</span>
+                </div>
+
+                <!-- Teks Soal Rasio -->
+                <div id="hud-q-text" class="text-center font-extrabold text-sm sm:text-lg md:text-xl leading-snug mb-2.5 min-h-[2.5rem] flex items-center justify-center">
+                    Bersiap...
+                </div>
+
+                <!-- Grid 4 Opsi Jawaban (A Merah, B Biru, C Hijau, D Kuning) -->
+                <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+                    <div id="opt-box-0" onclick="moveToLane(0)" class="opt-card-A rounded-xl p-1.5 sm:p-2 flex items-center gap-1.5 shadow cursor-pointer transition-transform">
+                        <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white text-red-600 font-game font-bold text-xs flex items-center justify-center shrink-0">A</span>
+                        <span id="opt-text-0" class="font-extrabold text-xs sm:text-sm truncate">-</span>
+                    </div>
+                    <div id="opt-box-1" onclick="moveToLane(1)" class="opt-card-B rounded-xl p-1.5 sm:p-2 flex items-center gap-1.5 shadow cursor-pointer transition-transform">
+                        <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white text-blue-600 font-game font-bold text-xs flex items-center justify-center shrink-0">B</span>
+                        <span id="opt-text-1" class="font-extrabold text-xs sm:text-sm truncate">-</span>
+                    </div>
+                    <div id="opt-box-2" onclick="moveToLane(2)" class="opt-card-C rounded-xl p-1.5 sm:p-2 flex items-center gap-1.5 shadow cursor-pointer transition-transform">
+                        <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white text-emerald-600 font-game font-bold text-xs flex items-center justify-center shrink-0">C</span>
+                        <span id="opt-text-2" class="font-extrabold text-xs sm:text-sm truncate">-</span>
+                    </div>
+                    <div id="opt-box-3" onclick="moveToLane(3)" class="opt-card-D rounded-xl p-1.5 sm:p-2 flex items-center gap-1.5 shadow cursor-pointer transition-transform">
+                        <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white text-amber-600 font-game font-bold text-xs flex items-center justify-center shrink-0">D</span>
+                        <span id="opt-text-3" class="font-extrabold text-xs sm:text-sm truncate">-</span>
+                    </div>
+                </div>
+
+                <!-- Bar Waktu Menyusut -->
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-2.5">
+                    <div id="hud-timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Banner Feedback Benar / Salah (Muncul di Tengah Layar seperti Video) -->
+        <div id="feedback-banner" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none w-11/12 max-w-md text-center">
+            <div id="feedback-badge" class="inline-block px-6 py-3 rounded-2xl font-game font-bold text-xl sm:text-2xl text-white shadow-2xl border-4 border-white">
+                ✅ BENAR! +100
+            </div>
+            <div id="feedback-sub" class="mt-2 bg-slate-900/90 text-amber-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl border border-white/20 shadow-lg">
+                Pembahasan singkat muncul di sini
+            </div>
+        </div>
+
+        <!-- Kontrol Sentuh Bawah untuk HP/Tablet -->
+        <div class="w-full max-w-md mx-auto flex items-center justify-between gap-4 pb-2 pointer-events-auto sm:opacity-80">
+            <button onclick="shiftLane(-1)" class="bg-slate-900/75 active:bg-sky-600 border-2 border-white/30 text-white w-16 h-14 rounded-2xl font-game text-2xl shadow-lg flex items-center justify-center cursor-pointer">
+                ⬅️
+            </button>
+            <button onclick="jumpPlayer()" class="bg-emerald-600/85 active:bg-emerald-500 border-2 border-emerald-200 text-white px-6 h-14 rounded-2xl font-game text-base tracking-wider shadow-lg flex items-center justify-center gap-1 cursor-pointer">
+                ⬆️ LOMPAT
+            </button>
+            <button onclick="shiftLane(1)" class="bg-slate-900/75 active:bg-sky-600 border-2 border-white/30 text-white w-16 h-14 rounded-2xl font-game text-2xl shadow-lg flex items-center justify-center cursor-pointer">
+                ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         3. MODAL PAUSE & GAME OVER
+         ========================================== -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="menu-card w-full max-w-sm rounded-3xl p-6 text-center text-white">
+            <div id="modal-emoji" class="text-5xl mb-2">⏸️</div>
+            <h2 id="modal-title" class="font-game text-3xl font-bold text-amber-400 mb-1">PERMAINAN DIJEDA</h2>
+            <p id="modal-desc" class="text-slate-300 text-sm mb-5">Istirahat sejenak di atas awan!</p>
+
+            <!-- Statistik Akhir (Hanya muncul saat Game Over / Selesai) -->
+            <div id="modal-stats" class="hidden bg-slate-900/90 rounded-2xl p-4 mb-5 border border-slate-700 space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Skor Bintang:</span>
+                    <span id="stat-final-score" class="font-game font-bold text-amber-400 text-lg">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Koin Bumi:</span>
+                    <span id="stat-final-coins" class="font-game font-bold text-emerald-400 text-lg">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Soal Dijawab Benar:</span>
+                    <span id="stat-final-correct" class="font-game font-bold text-sky-400 text-lg">0</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-resume" onclick="togglePause()" class="btn-play w-full py-3 rounded-2xl text-slate-950 font-game font-bold text-lg cursor-pointer">
+                    ▶ LANJUTKAN
+                </button>
+                <button onclick="restartToMenu()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-game font-bold text-base cursor-pointer">
+                    🏠 MENU UTAMA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+           1. GENERATOR AUDIO WAV DJ DISCO REMIX & PEMUTAR FILE LOKAL
+           ============================================================================ */
+        class WavAudioEngine {
+            constructor() {
+                this.bgmEnabled = true;
+                this.bgmAudio = null;
+                this.customBgmUrl = null;
+                this.sfxJump = null;
+                this.sfxCoin = null;
+                this.sfxCorrect = null;
+                this.sfxWrong = null;
+                this.initialized = false;
+            }
+
+            // Mengubah array Float32 PCM menjadi Blob URL format RIFF WAVE (.wav)
+            encodeWAV(samples, sampleRate) {
+                const buffer = new ArrayBuffer(44 + samples.length * 2);
+                const view = new DataView(buffer);
+
+                const writeString = (offset, str) => {
+                    for (let i = 0; i < str.length; i++) {
+                        view.setUint8(offset + i, str.charCodeAt(i));
+                    }
+                };
+
+                writeString(0, 'RIFF');
+                view.setUint32(4, 36 + samples.length * 2, true);
+                writeString(8, 'WAVE');
+                writeString(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true); // PCM
+                view.setUint16(22, 1, true); // Mono
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeString(36, 'data');
+                view.setUint32(40, samples.length * 2, true);
+
+                let offset = 44;
+                for (let i = 0; i < samples.length; i++, offset += 2) {
+                    const s = Math.max(-1, Math.min(1, samples[i]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                }
+
+                const blob = new Blob([view], { type: 'audio/wav' });
+                return URL.createObjectURL(blob);
+            }
+
+            // Membuat aransemen DJ Disco Remix 138 BPM (seperti lagu referensi) dalam format WAV
+            generateBgmWav() {
+                const sampleRate = 22050;
+                const bpm = 138;
+                const sixteenthDur = (60 / bpm) / 4; // 16th note step
+                const totalSteps = 64; // 4 bar penuh
+                const duration = sixteenthDur * totalSteps;
+                const numSamples = Math.floor(sampleRate * duration);
+                const samples = new Float32Array(numSamples);
+
+                // Melodi Disco Hook energik (D minor / F major vibe seperti lagu referensi)
+                // Frekuensi dalam Hz (0 = jeda/rest)
+                const leadPattern = [
+                    // Bar 1
+                    587.33, 587.33, 0, 587.33, 698.46, 0, 880.00, 0,
+                    783.99, 0, 698.46, 587.33, 523.25, 0, 587.33, 0,
+                    // Bar 2
+                    698.46, 698.46, 0, 698.46, 880.00, 0, 1046.50, 0,
+                    880.00, 0, 783.99, 698.46, 659.25, 0, 523.25, 0,
+                    // Bar 3
+                    587.33, 587.33, 0, 587.33, 698.46, 0, 880.00, 0,
+                    1046.50, 0, 1174.66, 0, 1046.50, 880.00, 698.46, 0,
+                    // Bar 4 (Drop Fill)
+                    880.00, 880.00, 783.99, 783.99, 698.46, 698.46, 659.25, 659.25,
+                    587.33, 0, 440.00, 0, 587.33, 0, 0, 0
+                ];
+
+                // Bassline Funkot / Disco Oktav per bar (Dm - Bb - F - C)
+                const rootFreqs = [146.83, 116.54, 174.61, 130.81];
+
+                for (let i = 0; i < numSamples; i++) {
+                    const t = i / sampleRate;
+                    const stepFloat = t / sixteenthDur;
+                    const step = Math.floor(stepFloat) % 64;
+                    const stepFrac = stepFloat - Math.floor(stepFloat);
+                    const barIndex = Math.floor(step / 16);
+                    const beatInBar = step % 4;
+
+                    // 1. Punchy Disco Kick (Setiap ketukan 1/4: step 0, 4, 8, 12)
+                    let kick = 0;
+                    if (beatInBar === 0 || (beatInBar === 1 && stepFrac < 0.7)) {
+                        const kickT = beatInBar === 0 ? stepFrac * sixteenthDur : (stepFrac + 1) * sixteenthDur;
+                        if (kickT < 0.14) {
+                            const fKick = 155 * Math.exp(-kickT * 26) + 42;
+                            kick = Math.sin(2 * Math.PI * fKick * kickT) * Math.exp(-kickT * 18) * 0.45;
+                        }
+                    }
+
+                    // 2. Off-beat Disco Bass (Bunyi kuat di ketukan "and" / step 2, 6, 10, 14)
+                    const root = rootFreqs[barIndex];
+                    const bassFreq = (step % 2 === 0) ? root : root * 2;
+                    const sidechain = (beatInBar === 0) ? Math.min(1, stepFrac * 1.5) : 1.0;
+                    const bassEnv = Math.exp(-stepFrac * 2.8) * sidechain;
+                    // Sawtooth-like warm bass
+                    const saw = 2 * ((bassFreq * t) - Math.floor(0.5 + bassFreq * t));
+                    const bass = saw * 0.18 * bassEnv;
+
+                    // 3. Lead Synth Disco Arpeggio
+                    let lead = 0;
+                    const mFreq = leadPattern[step];
+                    if (mFreq > 0) {
+                        const melEnv = Math.exp(-stepFrac * 2.2);
+                        const sq = Math.sin(2 * Math.PI * mFreq * t) + 0.4 * Math.sin(4 * Math.PI * mFreq * t);
+                        lead = sq * 0.16 * melEnv;
+                    }
+
+                    // 4. Crisp Hi-Hat & Clap Disco
+                    let perc = 0;
+                    if (step % 2 === 1) {
+                        // Open/Closed Hi-Hat di off-beat
+                        perc += (Math.random() * 2 - 1) * 0.09 * Math.exp(-stepFrac * 14);
+                    }
+                    if (step % 8 === 4 && stepFrac < 0.6) {
+                        // Snare / Clap di ketukan 2 & 4
+                        perc += (Math.random() * 2 - 1) * 0.16 * Math.exp(-stepFrac * 10);
+                    }
+
+                    samples[i] = kick + bass + lead + perc;
+                }
+
+                return this.encodeWAV(samples, sampleRate);
+            }
+
+            // Membuat efek suara pendek dalam format WAV
+            generateSfxWav(type) {
+                const sampleRate = 22050;
+                const duration = type === 'correct' ? 0.35 : (type === 'wrong' ? 0.4 : 0.18);
+                const numSamples = Math.floor(sampleRate * duration);
+                const samples = new Float32Array(numSamples);
+
+                for (let i = 0; i < numSamples; i++) {
+                    const t = i / sampleRate;
+                    const env = 1 - (t / duration);
+
+                    if (type === 'jump') {
+                        const freq = 260 + (t / duration) * 420;
+                        samples[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.3;
+                    } else if (type === 'coin') {
+                        const freq = t < 0.08 ? 987.77 : 1318.51;
+                        samples[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.28;
+                    } else if (type === 'correct') {
+                        const freq = t < 0.12 ? 523.25 : (t < 0.24 ? 659.25 : 1046.50);
+                        samples[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.35;
+                    } else if (type === 'wrong') {
+                        const freq = 160 - (t / duration) * 50;
+                        samples[i] = ((Math.sin(2 * Math.PI * freq * t) > 0) ? 1 : -1) * env * 0.25;
+                    }
+                }
+                return this.encodeWAV(samples, sampleRate);
+            }
+
+            init() {
+                if (this.initialized) return;
+                const bgmSrc = this.customBgmUrl || this.generateBgmWav();
+                this.bgmAudio = new Audio(bgmSrc);
+                this.bgmAudio.loop = true;
+                this.bgmAudio.volume = 0.65;
+
+                this.sfxJump = new Audio(this.generateSfxWav('jump'));
+                this.sfxCoin = new Audio(this.generateSfxWav('coin'));
+                this.sfxCorrect = new Audio(this.generateSfxWav('correct'));
+                this.sfxWrong = new Audio(this.generateSfxWav('wrong'));
+                this.initialized = true;
+            }
+
+            setCustomBgm(fileUrl) {
+                this.customBgmUrl = fileUrl;
+                if (this.bgmAudio) {
+                    this.bgmAudio.pause();
+                    this.bgmAudio.src = fileUrl;
+                    this.bgmAudio.load();
+                } else {
+                    this.init();
+                }
+                if (this.bgmEnabled) {
+                    this.bgmAudio.play().catch(() => {});
+                }
+            }
+
+            playBgm() {
+                this.init();
+                if (this.bgmEnabled && this.bgmAudio) {
+                    this.bgmAudio.play().catch(() => {});
+                }
+            }
+
+            pauseBgm() {
+                if (this.bgmAudio) this.bgmAudio.pause();
+            }
+
+            playSfx(name) {
+                if (!this.initialized) this.init();
+                const map = {
+                    jump: this.sfxJump,
+                    coin: this.sfxCoin,
+                    correct: this.sfxCorrect,
+                    wrong: this.sfxWrong
+                };
+                const snd = map[name];
+                if (snd) {
+                    snd.currentTime = 0;
+                    snd.play().catch(() => {});
+                }
+            }
+        }
+
+        const audioEngine = new WavAudioEngine();
+
+        /* ============================================================================
+           2. BANK SOAL MATEMATIKA KELAS 6 SD: TOPIK RASIO (PERBANDINGAN)
+           ============================================================================ */
+        const ratioQuestions = [
+            {
+                q: "Rasio sederhana dari 8 : 12 adalah ...",
+                options: ["4 : 6", "2 : 3", "3 : 2", "1 : 2"],
+                correct: 1,
+                exp: "8 : 12 dibagi FPB-nya (4) = 2 : 3"
+            },
+            {
+                q: "3 pohon : 5 awan. Jika ada 6 pohon, awannya ada ...",
+                options: ["8", "10", "12", "15"],
+                correct: 1,
+                exp: "3 × 2 = 6, maka 5 × 2 = 10 awan"
+            },
+            {
+                q: "Bentuk paling sederhana dari 15 : 25 adalah ...",
+                options: ["3 : 5", "5 : 3", "1 : 5", "3 : 4"],
+                correct: 0,
+                exp: "15 : 25 sama-sama dibagi 5 = 3 : 5"
+            },
+            {
+                q: "4 elang dan 6 kura-kura. Rasio elang : semua hewan?",
+                options: ["4 : 6", "2 : 3", "2 : 5", "3 : 5"],
+                correct: 2,
+                exp: "Total hewan = 10. Rasio = 4 : 10 = 2 : 5"
+            },
+            {
+                q: "Rasio 30 menit terhadap 2 jam adalah ...",
+                options: ["15 : 1", "1 : 4", "30 : 2", "1 : 2"],
+                correct: 1,
+                exp: "2 jam = 120 menit. 30 : 120 = 1 : 4"
+            },
+            {
+                q: "Daun : Madu = 3 : 4. Jika madu 12 sendok, daunnya ...",
+                options: ["6", "8", "9", "16"],
+                correct: 2,
+                exp: "12 ÷ 4 = 3. Maka daun = 3 × 3 = 9"
+            },
+            {
+                q: "Bentuk paling sederhana dari 24 : 36 adalah ...",
+                options: ["4 : 6", "6 : 9", "2 : 3", "3 : 4"],
+                correct: 2,
+                exp: "24 : 36 sama-sama dibagi 12 = 2 : 3"
+            },
+            {
+                q: "Tulip : Matahari = 2 : 3. Total 25 bunga. Matahari = ...",
+                options: ["10", "12", "15", "20"],
+                correct: 2,
+                exp: "25 ÷ (2+3) = 5. Matahari = 3 × 5 = 15"
+            },
+            {
+                q: "Apel : Jeruk = 5 : 2. Selisih 18 buah. Banyak apel = ...",
+                options: ["12", "24", "30", "42"],
+                correct: 2,
+                exp: "18 ÷ (5-2) = 6. Apel = 5 × 6 = 30"
+            },
+            {
+                q: "Rasio senilai dengan 2 : 7 adalah ...",
+                options: ["4 : 12", "6 : 21", "8 : 21", "10 : 30"],
+                correct: 1,
+                exp: "2 × 3 = 6 dan 7 × 3 = 21 → 6 : 21"
+            },
+            {
+                q: "Umur Adi : Budi = 3 : 5. Umur Adi 12 thn, umur Budi?",
+                options: ["15 thn", "18 thn", "20 thn", "25 thn"],
+                correct: 2,
+                exp: "12 ÷ 3 = 4. Umur Budi = 5 × 4 = 20 tahun"
+            },
+            {
+                q: "Rasio 500 gram terhadap 2 kg adalah ...",
+                options: ["250 : 1", "1 : 4", "1 : 2", "5 : 2"],
+                correct: 1,
+                exp: "2 kg = 2000 gram. 500 : 2000 = 1 : 4"
+            }
+        ];
+
+        /* ============================================================================
+           3. STATE PERMAINAN & KONFIGURASI 4 JALUR (SKY & EARTH)
+           ============================================================================ */
+        const LANES = [-3.3, -1.1, 1.1, 3.3]; // Koordinat X untuk 4 jalur rel
+        let selectedTimeLimit = 5; // Default Susah 5 dtk seperti referensi
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+        
+        let score = 0;
+        let coins = 0;
+        let lives = 3;
+        let streak = 0;
+        let correctCount = 0;
+        let questionNumber = 0;
+        let currentQuestion = null;
+        let questionTimer = 5;
+        let gateSpawnedForCurrentQ = false;
+
+        // State Pemain
+        let currentLane = 1; // Mulai di jalur 1 (B)
+        let targetX = LANES[1];
+        let playerY = 0;
+        let velocityY = 0;
+        let isJumping = false;
+        let runCycle = 0;
+
+        /* ============================================================================
+           4. INISIALISASI SCENE THREE.JS (TEMA SKY & EARTH + 4 REL KERETA)
+           ============================================================================ */
+        const canvas = document.getElementById('game-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x60a5fa); // Langit biru cerah
+        scene.fog = new THREE.FogExp2(0x93c5fd, 0.011);
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 160);
+        camera.position.set(0, 6.2, 10.5);
+        camera.lookAt(0, 1.2, -12);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+
+        // Pencahayaan Matahari Hangat
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+        dirLight.position.set(15, 28, 12);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // --- LINGKUNGAN SKY & EARTH ---
+        // 1. Daratan Bumi Hijau (Earth Ground) di kiri, kanan, dan bawah rel
+        const earthGeo = new THREE.PlaneGeometry(140, 220);
+        const earthMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 }); // Rumput hijau segar
+        const earthGround = new THREE.Mesh(earthGeo, earthMat);
+        earthGround.rotation.x = -Math.PI / 2;
+        earthGround.position.set(0, -0.35, -70);
+        scene.add(earthGround);
+
+        // Lapisan Tanah Kerikil Jalur Rel
+        const trackBedGeo = new THREE.BoxGeometry(10.2, 0.4, 220);
+        const trackBedMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        const trackBed = new THREE.Mesh(trackBedGeo, trackBedMat);
+        trackBed.position.set(0, -0.18, -70);
+        scene.add(trackBed);
+
+        // 2. Empat Jalur Rel Besi + Bantalan Kayu Animasi
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 });
+        LANES.forEach(lx => {
+            [-0.38, 0.38].forEach(offset => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 220), railMat);
+                rail.position.set(lx + offset, 0.06, -70);
+                scene.add(rail);
+            });
+        });
+
+        // Bantalan kayu rel yang bergerak menciptakan ilusi kecepatan
+        const sleepers = [];
+        const sleeperGeo = new THREE.BoxGeometry(9.6, 0.08, 0.35);
+        const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+        for (let z = 12; z > -140; z -= 1.6) {
+            const sleeper = new THREE.Mesh(sleeperGeo, sleeperMat);
+            sleeper.position.set(0, 0.01, z);
+            scene.add(sleeper);
+            sleepers.push(sleeper);
+        }
+
+        // 3. Dekorasi Sisi Kiri & Kanan (Pohon Bumi, Kereta Awan, Bukit & Awan Melayang)
+        const sceneryProps = [];
+        function createSceneryItem(zPos) {
+            const group = new THREE.Group();
+            group.position.z = zPos;
+
+            // Pohon Hijau Bumi di kiri & kanan
+            [-6.5, 6.5].forEach(xSide => {
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.3, 1.4, 8),
+                    new THREE.MeshLambertMaterial({ color: 0x78350f })
+                );
+                trunk.position.set(xSide, 0.5, 0);
+                group.add(trunk);
+
+                const leaves = new THREE.Mesh(
+                    new THREE.SphereGeometry(1.1, 10, 10),
+                    new THREE.MeshLambertMaterial({ color: 0x16a34a })
+                );
+                leaves.position.set(xSide, 1.7, 0);
+                group.add(leaves);
+            });
+
+            // Awan Putih Melayang di Langit (Sky)
+            const cloudGroup = new THREE.Group();
+            const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 10), cloudMat);
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 10), cloudMat);
+            c2.position.set(1.2, -0.2, 0);
+            const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 10), cloudMat);
+            c3.position.set(-1.2, -0.2, 0);
+            cloudGroup.add(c1, c2, c3);
+            cloudGroup.position.set((Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 14), 8 + Math.random() * 5, 0);
+            group.add(cloudGroup);
+
+            // Tiang Lengkungan Langit (Gantry) setiap beberapa jarak
+            if (Math.abs(Math.round(zPos)) % 24 < 6) {
+                const pillarMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+                const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), pillarMat);
+                leftP.position.set(-5.2, 2.4, 0);
+                const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), pillarMat);
+                rightP.position.set(5.2, 2.4, 0);
+                const topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.35, 0.35), pillarMat);
+                topBeam.position.set(0, 5.0, 0);
+                group.add(leftP, rightP, topBeam);
+            }
+
+            scene.add(group);
+            sceneryProps.push(group);
+        }
+
+        for (let z = 10; z > -140; z -= 8) {
+            createSceneryItem(z);
+        }
+
+        // --- KARAKTER PENJELAJAH SKY & EARTH ---
+        const playerGroup = new THREE.Group();
+        
+        // Badan (Jaket Biru Langit)
+        const torso = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.9, 0.45),
+            new THREE.MeshLambertMaterial({ color: 0x0ea5e9 })
+        );
+        torso.position.y = 1.05;
+        playerGroup.add(torso);
+
+        // Ransel Petualang (Hijau Bumi)
+        const backpack = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.65, 0.3),
+            new THREE.MeshLambertMaterial({ color: 0x22c55e })
+        );
+        backpack.position.set(0, 1.1, 0.32);
+        playerGroup.add(backpack);
+
+        // Kepala & Topi Petualang
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.36, 12, 12),
+            new THREE.MeshLambertMaterial({ color: 0xfde68a })
+        );
+        head.position.y = 1.82;
+        playerGroup.add(head);
+
+        const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.38, 0.42, 0.22, 12),
+            new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+        );
+        cap.position.y = 2.08;
+        playerGroup.add(cap);
+
+        // Kaki Kiri & Kanan
+        const legMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.65, 0.28), legMat);
+        leftLeg.position.set(-0.2, 0.35, 0);
+        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.65, 0.28), legMat);
+        rightLeg.position.set(0.2, 0.35, 0);
+        playerGroup.add(leftLeg, rightLeg);
+
+        playerGroup.position.set(targetX, 0, 2.5);
+        scene.add(playerGroup);
+
+        /* ============================================================================
+           5. OBJEK DINAMIS: KOIN, RINTANGAN BARIKADE, DAN GERBANG JAWABAN (A, B, C, D)
+           ============================================================================ */
+        let activeCoins = [];
+        let activeObstacles = [];
+        let activeGate = null;
+
+        // Membuat tekstur kanvas untuk papan gerbang A, B, C, D
+        function createGateTexture(letter, answerText, bgColor) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 192;
+            const ctx = c.getContext('2d');
+
+            // Latar Belakang Kartu
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 256, 192);
+
+            // Bingkai Putih Tebal
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(7, 7, 242, 178);
+
+            // Lencana Huruf (A/B/C/D) di pojok kiri atas
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(18, 18, 46, 42);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 28px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(letter, 41, 49);
+
+            // Teks Jawaban Besar di Tengah
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(answerText, 128, 112);
+
+            const tex = new THREE.CanvasTexture(c);
+            return tex;
+        }
+
+        // Memunculkan Gerbang 4 Pilihan Jawaban di ujung lintasan
+        function spawnAnswerGate(qObj) {
+            if (activeGate) {
+                scene.remove(activeGate.group);
+                activeGate = null;
+            }
+
+            const gateGroup = new THREE.Group();
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+            const letters = ['A', 'B', 'C', 'D'];
+
+            // Palang biru atas penghubung gerbang
+            const headerBeam = new THREE.Mesh(
+                new THREE.BoxGeometry(9.6, 0.35, 0.35),
+                new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+            );
+            headerBeam.position.set(0, 3.3, 0);
+            gateGroup.add(headerBeam);
+
+            // 4 Panel Pintu Gerbang (satu di tiap jalur)
+            qObj.options.forEach((optText, idx) => {
+                const tex = createGateTexture(letters[idx], optText, colors[idx]);
+                const panelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94 });
+                const panel = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.55, 0.25), panelMat);
+                panel.position.set(LANES[idx], 2.1, 0);
+                gateGroup.add(panel);
+
+                // Tiang penyangga panel
+                const post = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, 3.3, 8),
+                    new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+                );
+                post.position.set(LANES[idx] - 0.98, 1.65, 0);
+                gateGroup.add(post);
+            });
+
+            gateGroup.position.z = -95;
+            scene.add(gateGroup);
+
+            activeGate = {
+                group: gateGroup,
+                correctIndex: qObj.correct,
+                explanation: qObj.exp,
+                resolved: false
+            };
+        }
+
+        // Memunculkan Deretan Koin & Barikade Rintangan
+        function spawnCoinsAndObstacles() {
+            const laneIdx = Math.floor(Math.random() * 4);
+            const xPos = LANES[laneIdx];
+
+            // 60% kemungkinan spawn deretan koin, 40% spawn barikade lompat
+            if (Math.random() < 0.6) {
+                for (let i = 0; i < 4; i++) {
+                    const coin = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.38, 0.38, 0.14, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.2 })
+                    );
+                    coin.rotation.x = Math.PI / 2;
+                    coin.position.set(xPos, 0.75, -65 - i * 2.2);
+                    scene.add(coin);
+                    activeCoins.push(coin);
+                }
+            } else {
+                // Barikade merah-putih yang bisa dilompati atau dihindari
+                const barrier = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.75, 0.95, 0.45),
+                    new THREE.MeshLambertMaterial({ color: 0xef4444 })
+                );
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.78, 0.32, 0.48),
+                    new THREE.MeshLambertMaterial({ color: 0xffffff })
+                );
+                barrier.add(stripe);
+                barrier.position.set(xPos, 0.48, -68);
+                scene.add(barrier);
+                activeObstacles.push(barrier);
+            }
+        }
+
+        /* ============================================================================
+           6. LOGIKA GAMEPLAY, SOAL, TIMER & KONTROL
+           ============================================================================ */
+        function selectDifficulty(seconds, btnEl) {
+            selectedTimeLimit = seconds;
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+        }
+
+        function toggleBGM() {
+            audioEngine.bgmEnabled = !audioEngine.bgmEnabled;
+            const btn = document.getElementById('btn-toggle-bgm');
+            if (audioEngine.bgmEnabled) {
+                btn.textContent = 'ON';
+                btn.className = 'bg-emerald-500 text-slate-950 font-game font-bold text-xs px-4 py-1.5 rounded-xl shadow transition cursor-pointer';
+                audioEngine.playBgm();
+            } else {
+                btn.textContent = 'OFF';
+                btn.className = 'bg-slate-700 text-slate-300 font-game font-bold text-xs px-4 py-1.5 rounded-xl shadow transition cursor-pointer';
+                audioEngine.pauseBgm();
+            }
+        }
+
+        // Memuat file WAV/MP3 pilihan pengguna secara langsung
+        function handleCustomBgmUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const fileUrl = URL.createObjectURL(file);
+            document.getElementById('bgm-file-label').textContent = `🎶 ${file.name}`;
+            audioEngine.bgmEnabled = true;
+            const btn = document.getElementById('btn-toggle-bgm');
+            btn.textContent = 'ON';
+            btn.className = 'bg-emerald-500 text-slate-950 font-game font-bold text-xs px-4 py-1.5 rounded-xl shadow transition cursor-pointer';
+            audioEngine.setCustomBgm(fileUrl);
+        }
+
+        function clearDynamicObjects() {
+            activeCoins.forEach(c => scene.remove(c));
+            activeCoins = [];
+            activeObstacles.forEach(o => scene.remove(o));
+            activeObstacles = [];
+            if (activeGate) {
+                scene.remove(activeGate.group);
+                activeGate = null;
+            }
+        }
+
+        function startGame() {
+            audioEngine.init();
+            audioEngine.playBgm();
+
+            score = 0;
+            coins = 0;
+            lives = 3;
+            streak = 0;
+            correctCount = 0;
+            questionNumber = 0;
+            currentLane = 1;
+            targetX = LANES[1];
+            playerGroup.position.set(targetX, 0, 2.5);
+            playerY = 0;
+            isJumping = false;
+
+            clearDynamicObjects();
+            updateHudStats();
+            highlightCurrentLaneCard();
+
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('hud-game').classList.remove('hidden');
+
+            gameState = 'PLAYING';
+            loadNextQuestion();
+        }
+
+        function loadNextQuestion() {
+            questionNumber++;
+            const qIndex = (questionNumber - 1) % ratioQuestions.length;
+            currentQuestion = ratioQuestions[qIndex];
+            questionTimer = selectedTimeLimit;
+            gateSpawnedForCurrentQ = false;
+
+            document.getElementById('hud-q-num').textContent = `Soal ${questionNumber}`;
+            document.getElementById('hud-q-text').textContent = currentQuestion.q;
+
+            currentQuestion.options.forEach((opt, i) => {
+                document.getElementById(`opt-text-${i}`).textContent = opt;
+            });
+
+            // Munculkan gerbang jawaban agar tiba tepat saat waktu mendekati 0
+            spawnAnswerGate(currentQuestion);
+        }
+
+        function updateHudStats() {
+            document.getElementById('hud-score').textContent = score;
+            document.getElementById('hud-coins').textContent = coins;
+
+            let heartsHtml = '';
+            for (let i = 0; i < 3; i++) {
+                heartsHtml += i < lives ? '<span>❤️</span>' : '<span class="opacity-30">🖤</span>';
+            }
+            document.getElementById('hud-lives').innerHTML = heartsHtml;
+        }
+
+        function highlightCurrentLaneCard() {
+            for (let i = 0; i < 4; i++) {
+                const box = document.getElementById(`opt-box-${i}`);
+                if (i === currentLane) {
+                    box.classList.add('opt-card-active');
+                } else {
+                    box.classList.remove('opt-card-active');
+                }
+            }
+        }
+
+        function showFeedbackBanner(isCorrect, mainText, subText) {
+            const banner = document.getElementById('feedback-banner');
+            const badge = document.getElementById('feedback-badge');
+            const sub = document.getElementById('feedback-sub');
+
+            badge.textContent = mainText;
+            badge.className = isCorrect
+                ? 'inline-block px-6 py-3 rounded-2xl font-game font-bold text-xl sm:text-2xl text-white shadow-2xl border-4 border-white bg-emerald-500'
+                : 'inline-block px-6 py-3 rounded-2xl font-game font-bold text-xl sm:text-2xl text-white shadow-2xl border-4 border-white bg-rose-600';
+
+            sub.textContent = subText;
+
+            banner.classList.remove('hidden', 'feedback-pop');
+            void banner.offsetWidth; // trigger reflow
+            banner.classList.add('feedback-pop');
+
+            setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 1700);
+        }
+
+        // Kontrol Gerak Pemain
+        function shiftLane(dir) {
+            if (gameState !== 'PLAYING') return;
+            const next = currentLane + dir;
+            if (next >= 0 && next <= 3) {
+                currentLane = next;
+                targetX = LANES[currentLane];
+                highlightCurrentLaneCard();
+            }
+        }
+
+        function moveToLane(laneIndex) {
+            if (gameState !== 'PLAYING') return;
+            if (laneIndex >= 0 && laneIndex <= 3) {
+                currentLane = laneIndex;
+                targetX = LANES[currentLane];
+                highlightCurrentLaneCard();
+            }
+        }
+
+        function jumpPlayer() {
+            if (gameState !== 'PLAYING' || isJumping) return;
+            isJumping = true;
+            velocityY = 12.5;
+            audioEngine.playSfx('jump');
+        }
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                audioEngine.pauseBgm();
+                document.getElementById('modal-emoji').textContent = '⏸️';
+                document.getElementById('modal-title').textContent = 'PERMAINAN DIJEDA';
+                document.getElementById('modal-desc').textContent = 'Istirahat sejenak di atas awan!';
+                document.getElementById('modal-stats').classList.add('hidden');
+                document.getElementById('btn-resume').classList.remove('hidden');
+                document.getElementById('modal-overlay').classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                audioEngine.playBgm();
+                document.getElementById('modal-overlay').classList.add('hidden');
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            audioEngine.pauseBgm();
+
+            document.getElementById('modal-emoji').textContent = '🏆';
+            document.getElementById('modal-title').textContent = 'PETUALANGAN SELESAI!';
+            document.getElementById('modal-desc').textContent = 'Hebat! Terus berlatih materi Rasio Kelas 6 SD ya!';
+            
+            document.getElementById('stat-final-score').textContent = score;
+            document.getElementById('stat-final-coins').textContent = coins;
+            document.getElementById('stat-final-correct').textContent = `${correctCount} Soal`;
+            
+            document.getElementById('modal-stats').classList.remove('hidden');
+            document.getElementById('btn-resume').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function restartToMenu() {
+            gameState = 'MENU';
+            audioEngine.pauseBgm();
+            clearDynamicObjects();
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('hud-game').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+        }
+
+        // Event Listener Keyboard
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') shiftLane(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') shiftLane(1);
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') jumpPlayer();
+            if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+                if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+            }
+        });
+
+        // Event Listener Swipe Layar Sentuh
+        let touchStartX = 0;
+        let touchStartY = 0;
+        window.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            if (gameState !== 'PLAYING') return;
+            const dx = e.changedTouches[0].screenX - touchStartX;
+            const dy = e.changedTouches[0].screenY - touchStartY;
+
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+                shiftLane(dx > 0 ? 1 : -1);
+            } else if (dy < -30) {
+                jumpPlayer();
+            }
+        }, { passive: true });
+
+        /* ============================================================================
+           7. ANIMATION & GAME LOOP (60 FPS)
+           ============================================================================ */
+        let lastTime = performance.now();
+        let spawnCooldown = 1.5;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            if (gameState === 'PLAYING') {
+                // Hitung kecepatan dunia berdasarkan jarak gerbang & waktu soal agar pas
+                const runSpeed = 97.5 / selectedTimeLimit;
+
+                // 1. Gerakkan Bantalan Rel & Pemandangan Sky-Earth
+                sleepers.forEach(s => {
+                    s.position.z += runSpeed * dt;
+                    if (s.position.z > 12) s.position.z -= 152;
+                });
+
+                sceneryProps.forEach(prop => {
+                    prop.position.z += runSpeed * dt;
+                    if (prop.position.z > 14) prop.position.z -= 152;
+                });
+
+                // 2. Interpolasi Posisi Horizontal Pemain & Animasi Lari/Lompat
+                playerGroup.position.x += (targetX - playerGroup.position.x) * 14 * dt;
+
+                if (isJumping) {
+                    playerY += velocityY * dt;
+                    velocityY -= 34 * dt; // Gravitasi
+                    if (playerY <= 0) {
+                        playerY = 0;
+                        isJumping = false;
+                    }
+                } else {
+                    // Gerakan mengayun kaki saat berlari
+                    runCycle += dt * 15;
+                    leftLeg.rotation.x = Math.sin(runCycle) * 0.65;
+                    rightLeg.rotation.x = -Math.sin(runCycle) * 0.65;
+                    playerY = Math.abs(Math.sin(runCycle)) * 0.12;
+                }
+                playerGroup.position.y = playerY;
+
+                // 3. Update Timer Soal
+                questionTimer = Math.max(0, questionTimer - dt);
+                document.getElementById('hud-timer-text').textContent = `${questionTimer.toFixed(1)} dtk`;
+                document.getElementById('hud-timer-bar').style.width = `${(questionTimer / selectedTimeLimit) * 100}%`;
+
+                // 4. Spawn Koin & Barikade di tengah lintasan (jangan bertabrakan dengan gerbang)
+                spawnCooldown -= dt;
+                if (spawnCooldown <= 0 && activeGate && activeGate.group.position.z > -70 && activeGate.group.position.z < -25) {
+                    spawnCoinsAndObstacles();
+                    spawnCooldown = 1.6;
+                }
+
+                // 5. Update & Cek Tabrakan Koin
+                for (let i = activeCoins.length - 1; i >= 0; i--) {
+                    const c = activeCoins[i];
+                    c.position.z += runSpeed * dt;
+                    c.rotation.z += 4 * dt;
+
+                    const dx = Math.abs(c.position.x - playerGroup.position.x);
+                    const dz = Math.abs(c.position.z - playerGroup.position.z);
+                    if (dx < 0.85 && dz < 0.9 && playerY < 1.5) {
+                        audioEngine.playSfx('coin');
+                        coins++;
+                        score += 5;
+                        updateHudStats();
+                        scene.remove(c);
+                        activeCoins.splice(i, 1);
+                        continue;
+                    }
+                    if (c.position.z > 10) {
+                        scene.remove(c);
+                        activeCoins.splice(i, 1);
+                    }
+                }
+
+                // 6. Update & Cek Tabrakan Rintangan Barikade
+                for (let i = activeObstacles.length - 1; i >= 0; i--) {
+                    const obs = activeObstacles[i];
+                    obs.position.z += runSpeed * dt;
+
+                    const dx = Math.abs(obs.position.x - playerGroup.position.x);
+                    const dz = Math.abs(obs.position.z - playerGroup.position.z);
+                    if (dx < 0.8 && dz < 0.65 && playerY < 0.85) {
+                        audioEngine.playSfx('wrong');
+                        lives--;
+                        streak = 0;
+                        updateHudStats();
+                        showFeedbackBanner(false, "💥 MENABRAK RINTANGAN!", "Lompat (⬆️) atau pindah jalur (⬅️/➡️)!");
+                        scene.remove(obs);
+                        activeObstacles.splice(i, 1);
+
+                        if (lives <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                        continue;
+                    }
+                    if (obs.position.z > 10) {
+                        scene.remove(obs);
+                        activeObstacles.splice(i, 1);
+                    }
+                }
+
+                // 7. Update & Cek Tabrakan Gerbang Jawaban (A, B, C, D)
+                if (activeGate) {
+                    activeGate.group.position.z += runSpeed * dt;
+
+                    if (!activeGate.resolved && activeGate.group.position.z >= playerGroup.position.z - 0.3) {
+                        activeGate.resolved = true;
+
+                        if (currentLane === activeGate.correctIndex) {
+                            // BENAR!
+                            audioEngine.playSfx('correct');
+                            streak++;
+                            correctCount++;
+                            const bonus = 100 + (streak > 1 ? (streak - 1) * 10 : 0);
+                            score += bonus;
+                            const fireText = streak > 1 ? ` 🔥×${streak}` : '';
+                            showFeedbackBanner(true, `✅ BENAR! +${bonus}${fireText}`, activeGate.explanation);
+                        } else {
+                            // SALAH!
+                            audioEngine.playSfx('wrong');
+                            streak = 0;
+                            lives--;
+                            const correctLetter = ['A', 'B', 'C', 'D'][activeGate.correctIndex];
+                            showFeedbackBanner(false, `❌ KURANG TEPAT! (Jawaban: ${correctLetter})`, activeGate.explanation);
+                        }
+
+                        updateHudStats();
+
+                        if (lives <= 0) {
+                            setTimeout(() => triggerGameOver(), 900);
+                            return;
+                        }
+                    }
+
+                    // Setelah gerbang lewat di belakang kamera, muat soal berikutnya
+                    if (activeGate.group.position.z > 8) {
+                        scene.remove(activeGate.group);
+                        activeGate = null;
+                        loadNextQuestion();
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Responsif saat ukuran layar berubah
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Mulai loop render setelah halaman dimuat penuh
+        window.onload = function () {
+            animate(performance.now());
+        };
+    </script>
+</body>
+</html>
